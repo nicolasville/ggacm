@@ -1,17 +1,41 @@
 # ACM avec R
 
 Ceci est un document qui contient le code utilisé pour réaliser des
-sorties graphiques d’ACM. Pour les phases préalables, où il faut choisir
-les variables pertinentes de l’analyse et essayer un grand nombre de
-combinaison de variable,  
-on aura plutôt recours à `Factoshiny::MCAshiny()` qui permet d’explorer
-rapidement les différentes analyses possibles à partir d’un même jeu de
-données. De manière similaire, `explor::explor()` fonctionne très bien
-pour rapidement explorer un résultat.
+sorties graphiques d’ACM. Pour réaliser une ACM, on passe en général par
+plusieurs étapes :
 
-Le code présenté ici et dans le packages interviennent en général à une
-phase ultérieure, où l’on cherche à manipuler le résultat de l’analyse
-pour produire des graphiques, des tableaux, etc.
+1.  **Préparation des données.** On recode ses données, on rassemble des
+    modalités, on modifie des variables, on supprime des individus, etc.
+    Pour cela on utilise généralement Excel ou R.
+2.  **Calcul de l’ACM**. Après avoir choisi les variables actives, on
+    calcule l’ACM sur R avec la fonction `FactoMiner::MCA()`, ou, si on
+    préfère avoir une interface graphique, `Factoshiny::MCAshiny()`.
+3.  **Interprétation**. On inspecte ensuite le résultat, aussi sous un
+    angle technique (par exemple : les données ont-elle bien été recodé
+    ?) que sous un angle scientifique (l’ACM obtenue répond-elle à notre
+    quesiton de recherche ? Peut-on l’améliorer ?…). Sur R, la solution
+    la plus simple est d’inspecter le résultat avec la fonction
+    `explor::explor()`, ou bien d’étudier la prévisualisation fournie
+    par `Factoshiny::MCAshiny()`.
+4.  **Production de sorties**. On produit ensuite des graphiques ou des
+    tableaux à inclure dans les documents écrits.
+
+En pratique, les phases 1, 2 et 3 sont répétés de nombreuses fois avant
+d’obtenir un résultat satisfaisant. Je ne reviendrai pas sur ces étapes.
+De nombreux guides peuvent vous être utiles : que ce soit le
+[guide-R](https://larmarange.github.io/guide-R/analyses_avancees/analyse-factorielle.html)
+de Joseph Larmarange, les [vidéos
+d’explications](http://factominer.free.fr/course/FactoTuto_fr.md) d’un
+des créateurs de `FactoMiner` ou dans la documentation des packages
+cités précédemment.
+
+Ici, je me focaliserai surtout sur cette 4^(ème) étape, pour laquelle le
+package `ggacm` a été créé. Il se donne deux missions, permettre à des
+objets créé par des packages plus anciens d’être traités avec les outils
+du tidyverse et faciliter la production de graphiques et des sorties
+statistiques flexibles.
+
+### Préambule
 
 Le code ci-dessous utilise un style “tidyverse” qui peut être exotique
 pour certains, notamment dans l’usage du “pipe” (`|>`). Pour plus de
@@ -23,9 +47,9 @@ demande un certain contrôle sur les dimensions des graphiques produits.
 Pour cela, il est souvent plus facile de passer par des fichiers Quarto
 ou R-markdown pour produire les graphiques, en précisant les dimensions
 des graphiques d’output des cellules de codes. Pour une présentation
-rapide de ce type de fichier, voir [la section de *R for Data
-Science*](https://r4ds.hadley.nz/quarto.html) ou la très pédagogique
-[introduction d’Elisabeth Morand et Benédicte Garnier de
+rapide de ce type de fichier, voir [la section dédiée du manuel *R for
+Data Science*](https://r4ds.hadley.nz/quarto.html) ou la très
+pédagogique [introduction d’Elisabeth Morand et Benédicte Garnier de
 l’INED](https://benegarbi.github.io/PremiersPasAvec_quarto.html) .
 
 Si ce n’est pas déjà fait, il va falloir installer les packages qui sont
@@ -42,7 +66,7 @@ library(tidyverse)
 #> ── Attaching core tidyverse packages ──────────────────────── tidyverse 2.0.0 ──
 #> ✔ dplyr     1.2.1     ✔ readr     2.2.0
 #> ✔ forcats   1.0.1     ✔ stringr   1.6.0
-#> ✔ ggplot2   4.0.3     ✔ tibble    3.3.1
+#> ✔ ggplot2   4.0.5     ✔ tibble    3.3.1
 #> ✔ lubridate 1.9.5     ✔ tidyr     1.3.2
 #> ✔ purrr     1.2.2     
 #> ── Conflicts ────────────────────────────────────────── tidyverse_conflicts() ──
@@ -184,7 +208,7 @@ variables_actives
 ```
 
 On peut maintenant faire l’ACM avec
-[`FactoMineR::MCA`](https://rdrr.io/pkg/FactoMineR/man/MCA.html), en
+[`FactoMineR::MCA()`](https://rdrr.io/pkg/FactoMineR/man/MCA.html), en
 précisant les variables supplémentaires dans l’argument `quali.sup`. On
 stocke le résultat dans l’objet `res_acm` pour y avoir accès pour plus
 tard.
@@ -192,12 +216,13 @@ tard.
 ``` r
 
 res_acm <- hdv2003 |> 
-  FactoMineR::MCA(quali.sup = variables_supplémentaires)
+  FactoMineR::MCA(quali.sup = variables_supplémentaires, graph = FALSE)
 #> Warning in sqrt(Nj * ((N - 1)/(N - Nj))): Production de NaN
 ```
 
 On peut maintenant décrire les axes. Les taux modifiés de Benzécri
-peuvent se calculer avec `modif.rate()` du package `GDAtools`.
+peuvent se calculer avec
+[`GDAtools::modif.rate()`](https://nicolas-robette.frama.io/GDAtools/reference/modif.rate.html).
 
 ``` r
 
@@ -218,11 +243,10 @@ ggacm::extraire_variance(res_acm)
 
 GDAtools::modif.rate(res_acm)$modif
 #>          mrate cum.mrate
-#> dim 1 9,83e+01      98,3
-#> dim 2 1,57e+00      99,9
-#> dim 3 9,44e-02     100,0
-#> dim 4 6,07e-03     100,0
-#> dim 5 1,70e-27     100,0
+#> dim 1 98,32789      98,3
+#> dim 2  1,57169      99,9
+#> dim 3  0,09435     100,0
+#> dim 4  0,00607     100,0
 ```
 
 ## Description des axes
@@ -426,7 +450,7 @@ guide de Larmarange ou encore la très pédagogique présentation qui est
 fait dans [*R for Data
 Science*](https://r4ds.hadley.nz/data-visualize.html).
 
-Pour des détails plus complet, on pourra se référer au [manuel de
+Pour des détails encore plus complet, on pourra se référer au [manuel de
 l’extension](https://ggplot2-book.org/).
 
 ## Graphique des modalités
@@ -516,7 +540,7 @@ supplémentaire. Ici, `aes(shape = type)` indique à ggplot de donner une
 forme différente aux points en fonction du `type` de la modalité (active
 ou supplémentaire). Pour plus de détails sur ce qu’il est possible de
 faire, voir la section du manuel de
-[ggplot](https://ggplot2-book.org/getting-started.html#sec-aesthetics).
+[ggplot](https://ggplot2-book.org/getting-started.html#sec-aesthetics)2.
 
 ``` r
 

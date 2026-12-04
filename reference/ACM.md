@@ -46,27 +46,33 @@ Le résultat d'une ACM.
 resultat <- createurs_de_contenus_pol |>
   ACM(variables_supplementaires = c(titre, personne))
 #> ℹ Réalisation de l'ACM avec `FactoMineR::MCA()`
-#> ✔ L'ACM a été réalisé avec succès avec `FactoMineR::MCA()` [38ms]
+#> ✔ L'ACM a été réalisé avec succès avec `FactoMineR::MCA()` [33ms]
 #> 
 #> ℹ 
 #> • Sur 56 individus...
 #> ℹ 
+
 #> • et 24 variables.
 #> ℹ 
+
 #> 
 #> ℹ 
+
 #> ── Variables actives : 22 
 #> ℹ 
+
 #> `orientation`, `orientation2`, `debut`, `visage_decouvert`, `abonnes`, `genre`,
 #> `age`, `streamer_plein_temps`, `collectif`, `livre`, `podcast`, `twitter`,
 #> `facebook`, `instagram`, `tiktok`, `discord`, `twitch`, `site_perso`, …,
 #> `partenariat_entreprise`, and `autres_services`.
 #> 
 #> ℹ 
+
 #> ── Variables supplémentaires : 2 
 #> ℹ 
+
 #> `titre` and `personne`.
-#> [47ms]
+#> [50ms]
 #> 
 
 ```
