@@ -9,11 +9,11 @@ knitr:
 Ceci est un document qui contient le code utilisé pour réaliser des sorties graphiques d'ACM. Pour réaliser une ACM, on passe en général par plusieurs étapes :
 
 1.  **Préparation des données.** On recode ses données, on rassemble des modalités, on modifie des variables, on supprime des individus, etc. Pour cela on utilise généralement Excel ou R.
-2.  **Calcul de l'ACM**. Après avoir choisi les variables actives, on calcule l'ACM sur R avec la fonction `FactoMiner::MCA()`, ou, si on préfère avoir une interface graphique, `Factoshiny::MCAshiny()`.
+2.  **Calcul de l'ACM**. Après avoir choisi les variables actives, on calcule l'ACM sur R avec la fonction `FactoMineR::MCA()`, ou, si on préfère avoir une interface graphique, `Factoshiny::MCAshiny()`.
 3.  **Interprétation**. On inspecte ensuite le résultat, aussi sous un angle technique (par exemple : les données ont-elle bien été recodé ?) que sous un angle scientifique (l'ACM obtenue répond-elle à notre quesiton de recherche ? Peut-on l'améliorer ?...). Sur R, la solution la plus simple est d'inspecter le résultat avec la fonction `explor::explor()`, ou bien d'étudier la prévisualisation fournie par `Factoshiny::MCAshiny()`.
 4.  **Production de sorties**. On produit ensuite des graphiques ou des tableaux à inclure dans les documents écrits.
 
-En pratique, les phases 1, 2 et 3 sont répétés de nombreuses fois avant d'obtenir un résultat satisfaisant. Je ne reviendrai pas sur ces étapes. De nombreux guides peuvent vous être utiles : que ce soit le [guide-R](https://larmarange.github.io/guide-R/analyses_avancees/analyse-factorielle.html) de Joseph Larmarange, les [vidéos d'explications](http://factominer.free.fr/course/FactoTuto_fr.html) d'un des créateurs de `FactoMiner` ou dans la documentation des packages cités précédemment.
+En pratique, les phases 1, 2 et 3 sont répétés de nombreuses fois avant d'obtenir un résultat satisfaisant. Je ne reviendrai pas sur ces étapes. De nombreux guides peuvent vous être utiles : que ce soit le [guide-R](https://larmarange.github.io/guide-R/analyses_avancees/analyse-factorielle.html) de Joseph Larmarange, les [vidéos d'explications](http://factominer.free.fr/course/FactoTuto_fr.html) d'un des créateurs de `FactoMineR` ou dans la documentation des packages cités précédemment.
 
 Ici, je me focaliserai surtout sur cette 4^ème^ étape, pour laquelle le package `ggacm` a été créé. Il se donne deux missions, permettre à des objets créé par des packages plus anciens d'être traités avec les outils du tidyverse et faciliter la production de graphiques et des sorties statistiques flexibles.
 
@@ -49,7 +49,7 @@ hdv2003 <- hdv2003 |>
          bricol, 
          cinema, 
          relig,
-         sport) |> # sélectionne les colonnes id, genre et de hard.rock à sport
+         sport) |> # sélectionne les colonnes id, genre, etc.
   tibble()
 
 hdv2003
