@@ -6,37 +6,26 @@ knitr:
     comment: '#>'
 ---
 
+Ceci est un document qui contient le code utilisé pour réaliser des sorties graphiques d'ACM. Pour réaliser une ACM, on passe en général par plusieurs étapes :
 
-Ceci est un document qui contient le code utilisé pour réaliser des sorties 
-graphiques d'ACM. Pour les phases préalables, où il faut choisir les variables 
-pertinentes de l'analyse et essayer un grand nombre de combinaison de variable,  
-on aura plutôt recours à `Factoshiny::MCAshiny()` qui permet d'explorer 
-rapidement les différentes analyses possibles à partir d'un même jeu de données.
-De manière similaire, `explor::explor()` fonctionne très bien pour rapidement
-explorer un résultat.
+1.  **Préparation des données.** On recode ses données, on rassemble des modalités, on modifie des variables, on supprime des individus, etc. Pour cela on utilise généralement Excel ou R.
+2.  **Calcul de l'ACM**. Après avoir choisi les variables actives, on calcule l'ACM sur R avec la fonction `FactoMiner::MCA()`, ou, si on préfère avoir une interface graphique, `Factoshiny::MCAshiny()`.
+3.  **Interprétation**. On inspecte ensuite le résultat, aussi sous un angle technique (par exemple : les données ont-elle bien été recodé ?) que sous un angle scientifique (l'ACM obtenue répond-elle à notre quesiton de recherche ? Peut-on l'améliorer ?...). Sur R, la solution la plus simple est d'inspecter le résultat avec la fonction `explor::explor()`, ou bien d'étudier la prévisualisation fournie par `Factoshiny::MCAshiny()`.
+4.  **Production de sorties**. On produit ensuite des graphiques ou des tableaux à inclure dans les documents écrits.
 
-Le code présenté ici et dans le packages interviennent en général à une phase
-ultérieure, où l'on cherche à manipuler le résultat de l'analyse pour produire
-des graphiques, des tableaux, etc. 
+En pratique, les phases 1, 2 et 3 sont répétés de nombreuses fois avant d'obtenir un résultat satisfaisant. Je ne reviendrai pas sur ces étapes. De nombreux guides peuvent vous être utiles : que ce soit le [guide-R](https://larmarange.github.io/guide-R/analyses_avancees/analyse-factorielle.html) de Joseph Larmarange, les [vidéos d'explications](http://factominer.free.fr/course/FactoTuto_fr.html) d'un des créateurs de `FactoMiner` ou dans la documentation des packages cités précédemment.
 
-Le code ci-dessous utilise un style "tidyverse"  qui peut être exotique pour 
-certains, notamment dans l'usage du "pipe" (`|>`). Pour plus de détails là-dessus, 
-voir [la section dédiée du guide de Julien Barnier](https://juba.github.io/tidyverse/10-dplyr.html#sec-pipe). 
+Ici, je me focaliserai surtout sur cette 4^ème^ étape, pour laquelle le package `ggacm` a été créé. Il se donne deux missions, permettre à des objets créé par des packages plus anciens d'être traités avec les outils du tidyverse et faciliter la production de graphiques et des sorties statistiques flexibles.
 
-La production de graphique d'analyse des correspondances multiples demande 
-un certain contrôle sur les dimensions des graphiques produits. Pour cela, 
-il est souvent plus facile de passer par des fichiers
-Quarto ou R-markdown pour produire les graphiques, en précisant les dimensions
-des graphiques d'output des cellules de codes. Pour une présentation rapide de 
-ce type de fichier, voir [la section de *R for Data Science*](https://r4ds.hadley.nz/quarto.html) ou la très pédagogique
-[introduction d'Elisabeth Morand et Benédicte Garnier de l'INED](https://benegarbi.github.io/PremiersPasAvec_quarto.html) . 
+### Préambule
 
-Si ce n'est pas déjà fait, il va falloir installer les packages qui sont utilisés, 
-dont mon package. N'étant disponible que sur Github, la meilleure manière de 
-l'installer est de faire `pak::pak("nicolasville/ggacm)` (ce qui nécessite
-l'installation du package `pak` auparavant avec `install.packages("pak")`).
+Le code ci-dessous utilise un style "tidyverse" qui peut être exotique pour certains, notamment dans l'usage du "pipe" (`|>`). Pour plus de détails là-dessus, voir [la section dédiée du guide de Julien Barnier](https://juba.github.io/tidyverse/10-dplyr.html#sec-pipe).
 
-On commence par charger les packages qui vont être utilisé. 
+La production de graphique d'analyse des correspondances multiples demande un certain contrôle sur les dimensions des graphiques produits. Pour cela, il est souvent plus facile de passer par des fichiers Quarto ou R-markdown pour produire les graphiques, en précisant les dimensions des graphiques d'output des cellules de codes. Pour une présentation rapide de ce type de fichier, voir [la section dédiée du manuel *R for Data Science*](https://r4ds.hadley.nz/quarto.html) ou la très pédagogique [introduction d'Elisabeth Morand et Benédicte Garnier de l'INED](https://benegarbi.github.io/PremiersPasAvec_quarto.html) .
+
+Si ce n'est pas déjà fait, il va falloir installer les packages qui sont utilisés, dont mon package. N'étant disponible que sur Github, la meilleure manière de l'installer est de faire `pak::pak("nicolasville/ggacm)` (ce qui nécessite l'installation du package `pak` auparavant avec `install.packages("pak")`).
+
+On commence par charger les packages qui vont être utilisé.
 
 ```{r}
 library(tidyverse)
@@ -47,10 +36,7 @@ library(ggrepel)
 mise_en_place_ACM()
 ```
 
-
-Le jeu de donnée du package `questionr` qui correspond à un extrait de l'enquête 
-*Histoire de Vie* de l'INSEE en 2003 sera utilisé en exemple ici. Plus précisément
-seules certaines colonnes relatives à certaines pratiques sont gardées. 
+Le jeu de donnée du package `questionr` qui correspond à un extrait de l'enquête *Histoire de Vie* de l'INSEE en 2003 sera utilisé en exemple ici. Plus précisément seules certaines colonnes relatives à certaines pratiques sont gardées.
 
 ```{r}
 
@@ -69,8 +55,7 @@ hdv2003 <- hdv2003 |>
 hdv2003
 ```
 
-
-Pour se donner une idée du jeu de donnée : 
+Pour se donner une idée du jeu de donnée :
 
 ```{r}
 hdv2003 |> 
@@ -79,9 +64,7 @@ hdv2003 |>
 
 ## Préparations
 
-Une partie des modalités sont identiques entre variable ("Oui"/"Non"). Pour
-rendre les sorties plus lisbiles, je les recode pour qu'elles soient
-toutes différentes et plus claires. (L'IA génère bien ces recodages en général)
+Une partie des modalités sont identiques entre variable ("Oui"/"Non"). Pour rendre les sorties plus lisbiles, je les recode pour qu'elles soient toutes différentes et plus claires. (L'IA génère bien ces recodages en général)
 
 ```{r}
 hdv2003 <- hdv2003 |>   
@@ -111,7 +94,6 @@ hdv2003 <- hdv2003 |>
 hdv2003
 ```
 
-
 On sélectionne ensuite les variables supplémentaires...
 
 ```{r}
@@ -132,17 +114,14 @@ variables_actives <- hdv2003 |>
 variables_actives
 ```
 
-On peut maintenant faire l'ACM avec `FactoMineR::MCA`, en précisant les variables
-supplémentaires dans l'argument `quali.sup`. On stocke le résultat dans l'objet
-`res_acm` pour y avoir accès pour plus tard.
+On peut maintenant faire l'ACM avec `FactoMineR::MCA()`, en précisant les variables supplémentaires dans l'argument `quali.sup`. On stocke le résultat dans l'objet `res_acm` pour y avoir accès pour plus tard.
 
 ```{r}
 res_acm <- hdv2003 |> 
-  FactoMineR::MCA(quali.sup = variables_supplémentaires)
+  FactoMineR::MCA(quali.sup = variables_supplémentaires, graph = FALSE)
 ```
 
-On peut maintenant décrire les axes. Les taux modifiés de Benzécri peuvent
-se calculer avec `modif.rate()` du package `GDAtools`. 
+On peut maintenant décrire les axes. Les taux modifiés de Benzécri peuvent se calculer avec `GDAtools::modif.rate()`.
 
 ```{r}
 ggacm::extraire_variance(res_acm)
@@ -150,10 +129,9 @@ ggacm::extraire_variance(res_acm)
 GDAtools::modif.rate(res_acm)$modif
 ```
 
-
 ## Description des axes
 
-La description des axes ce fait comme ceci : 
+La description des axes ce fait comme ceci :
 
 #### Axe 1
 
@@ -179,20 +157,11 @@ caracteriser_axe(res_acm, 3, contribution_minimum = 3)
 caracteriser_axe(res_acm, 4)
 ```
 
-Pour la suite et pour faire les graphiques, il est intéressant de disposer des
-données "augmentées" des résultats de l'ACM. L'analyse a produit pour chaque 
-individus une série de coordonnées (sur l'axe 1, 2, 3...), de contributions (
-à l'axe 1, 2, 3...), de distance en cos², etc. La fonction `extraire_individus()`
-extrait du résultat, notre tableau d'entrée auquel on a rajouté, pour chaque
-individus les données mentionnées. 
+Pour la suite et pour faire les graphiques, il est intéressant de disposer des données "augmentées" des résultats de l'ACM. L'analyse a produit pour chaque individus une série de coordonnées (sur l'axe 1, 2, 3...), de contributions ( à l'axe 1, 2, 3...), de distance en cos², etc. La fonction `extraire_individus()` extrait du résultat, notre tableau d'entrée auquel on a rajouté, pour chaque individus les données mentionnées.
 
-Les colonnes contenant les coordonnées sur 
-l'axe 1 et 2 sont mises en début de tableau, parce que ce sont les plus utilisées. 
-(Ce n'est que cosmétique, le reste des coordonnées, contributions, etc. reste 
-accessible). 
+Les colonnes contenant les coordonnées sur l'axe 1 et 2 sont mises en début de tableau, parce que ce sont les plus utilisées. (Ce n'est que cosmétique, le reste des coordonnées, contributions, etc. reste accessible).
 
 On stocke ce tableau dans un objet `individus`.
-
 
 ```{r}
 individus <- res_acm |> extraire_individus()
@@ -200,12 +169,7 @@ individus <- res_acm |> extraire_individus()
 individus
 ```
 
-
-On peut faire de même pour les modalités en produisant un tableau récapitulatif
-des modalités avec `extraire_modalites()`. Ce tableau inclut le type de variable
-(active ou supplémentaire), le nom de la variable, le nom de la modalité, son
-effectif en nombre et en pourcentage, ainsi que ses coordonnées sur les différents
-axes, sa contribution à chaque axe, etc. 
+On peut faire de même pour les modalités en produisant un tableau récapitulatif des modalités avec `extraire_modalites()`. Ce tableau inclut le type de variable (active ou supplémentaire), le nom de la variable, le nom de la modalité, son effectif en nombre et en pourcentage, ainsi que ses coordonnées sur les différents axes, sa contribution à chaque axe, etc.
 
 ```{r}
 modalités <- res_acm |> extraire_modalites()
@@ -213,26 +177,15 @@ modalités <- res_acm |> extraire_modalites()
 modalités
 ```
 
-Le grand intérêt de ces tableaux est d'être facilement utilisable par l'extension
-`ggplot2` qui permet de générer soi-même ses graphiques sur-mesure. Pour une plus
-de détails, voir [la section dédiée](https://juba.github.io/tidyverse/08-ggplot2.html) 
-du guide de Julien Barnier, [celle](https://larmarange.github.io/guide-R/analyses/ggplot2.html) du guide de Larmarange ou
-encore la très pédagogique présentation qui est fait dans [*R for Data Science*](https://r4ds.hadley.nz/data-visualize.html).
+Le grand intérêt de ces tableaux est d'être facilement utilisable par l'extension `ggplot2` qui permet de générer soi-même ses graphiques sur-mesure. Pour une plus de détails, voir [la section dédiée](https://juba.github.io/tidyverse/08-ggplot2.html) du guide de Julien Barnier, [celle](https://larmarange.github.io/guide-R/analyses/ggplot2.html) du guide de Larmarange ou encore la très pédagogique présentation qui est fait dans [*R for Data Science*](https://r4ds.hadley.nz/data-visualize.html).
 
-Pour des détails plus complet, on pourra se référer au [manuel de l'extension](https://ggplot2-book.org/). 
-
+Pour des détails encore plus complet, on pourra se référer au [manuel de l'extension](https://ggplot2-book.org/).
 
 ## Graphique des modalités
 
-Pour faire le graphique on utilise `ggplot()` directement sur le tableau des modalités
-avec les variables `dim1_coord` et `dim2_coord` qui stockent les coordonnées des 
-modalités. 
+Pour faire le graphique on utilise `ggplot()` directement sur le tableau des modalités avec les variables `dim1_coord` et `dim2_coord` qui stockent les coordonnées des modalités.
 
-Ici, `ggplot()` initialise le graphique avec les coordonnées. `geom_point()`
- place les points et `geom_text_repel()` met le texte. On utilise `geom_text_repel()` 
- et pas `geom_text()` parce que `geom_text()` mettrait le texte directement **sur** les
- points. L'argument `label`indique la colonne du tableau qui contient le texte
- à afficher. 
+Ici, `ggplot()` initialise le graphique avec les coordonnées. `geom_point()` place les points et `geom_text_repel()` met le texte. On utilise `geom_text_repel()` et pas `geom_text()` parce que `geom_text()` mettrait le texte directement **sur** les points. L'argument `label`indique la colonne du tableau qui contient le texte à afficher.
 
 ```{r}
 modalités |> 
@@ -245,9 +198,8 @@ modalités |>
   geom_text_repel(aes(label = modalites))
 ```
 
-Cela peut être assez long à taper à la longue. La fonction `ggacm()`  
-simplifie la production de graphiques, en plus de représenter les cadrans et
-de rendre l'échelle de grandeur des abcsisses et des ordonnées identiques. 
+Cela peut être assez long à taper à la longue. La fonction `ggacm()`\
+simplifie la production de graphiques, en plus de représenter les cadrans et de rendre l'échelle de grandeur des abcsisses et des ordonnées identiques.
 
 ```{r}
 #| fig-height: 7
@@ -259,25 +211,18 @@ modalités |>
   geom_text_repel(aes(label = modalites)) 
 ```
 
-Voici le graphique "brut". Souvent, des modalités n'ont pas assez de place pour s'afficher, sont écrites trop grosses ou autres. 
+Voici le graphique "brut". Souvent, des modalités n'ont pas assez de place pour s'afficher, sont écrites trop grosses ou autres.
 
-Dans quarto, on peut préciser dans le bloc de code la taille du graphique qui sera produit avec `#| fig-height:` et `#| fig-height:` qui 
-fixent les dimensions (en pouce). En fonction des ACM, 
-il faut essayer différentes valeurs pour voir ce qui fonctionne le mieux. Les
-graphiques que vous voyez utilisent
+Dans quarto, on peut préciser dans le bloc de code la taille du graphique qui sera produit avec `#| fig-height:` et `#| fig-height:` qui fixent les dimensions (en pouce). En fonction des ACM, il faut essayer différentes valeurs pour voir ce qui fonctionne le mieux. Les graphiques que vous voyez utilisent
 
-```
+```         
 #| fig-height: 7
 #| fig-width: 8
 
 Code_qui_génère_un_graphique
 ```
 
-Jusqu'ici, toutes les variables ont été affiché sur les graphiques. Or, souvent, on fait 
-la différence entre les variables supplémentaires et actives. Si on veut, on peut
-faire des graphiques différents. Par exemple, ici ne sont affichés que les
-variables actives (on filtre le tableau des modalités avant de l'injecter dans
-le graphique)
+Jusqu'ici, toutes les variables ont été affiché sur les graphiques. Or, souvent, on fait la différence entre les variables supplémentaires et actives. Si on veut, on peut faire des graphiques différents. Par exemple, ici ne sont affichés que les variables actives (on filtre le tableau des modalités avant de l'injecter dans le graphique)
 
 ```{r}
 #| fig-height: 7
@@ -290,11 +235,7 @@ modalités |>
   geom_text_repel(aes(label = modalites)) 
 ```
 
-On peut aussi donner une forme différente au variables active et supplémentaire. 
-Ici, `aes(shape = type)` indique à ggplot de donner une forme différente aux 
-points en fonction du `type` de la modalité (active ou supplémentaire). Pour
-plus de détails sur ce qu'il est possible de faire, voir la section du manuel
-de [ggplot](https://ggplot2-book.org/getting-started.html#sec-aesthetics).
+On peut aussi donner une forme différente au variables active et supplémentaire. Ici, `aes(shape = type)` indique à ggplot de donner une forme différente aux points en fonction du `type` de la modalité (active ou supplémentaire). Pour plus de détails sur ce qu'il est possible de faire, voir la section du manuel de [ggplot](https://ggplot2-book.org/getting-started.html#sec-aesthetics)2.
 
 ```{r}
 #| fig-height: 7
@@ -308,11 +249,9 @@ modalités |>
 
 ### Décorer ses graphiques
 
-Voilà pour le graphique des modalités. On peut maintenant rajouter un certain
-nombre de chose pour l'améliorer. 
+Voilà pour le graphique des modalités. On peut maintenant rajouter un certain nombre de chose pour l'améliorer.
 
-Je vais le stocker dans un objet `graph` pour commencer et éviter de retaper
-toutes les commandes à chaque fois. 
+Je vais le stocker dans un objet `graph` pour commencer et éviter de retaper toutes les commandes à chaque fois.
 
 ```{r}
 #| fig-height: 7
@@ -323,9 +262,7 @@ graph <- modalités |>
   geom_text_repel(aes(label = modalites)) 
 ```
 
-Cet objet est un graphique et on peut lui ajouter des éléments avec `+` comme 
-une légende ou un titre avec la fonction `labs()`. Cette fonction permet 
-également de renommer les axes.
+Cet objet est un graphique et on peut lui ajouter des éléments avec `+` comme une légende ou un titre avec la fonction `labs()`. Cette fonction permet également de renommer les axes.
 
 ```{r}
 #| fig-height: 7
@@ -339,11 +276,7 @@ graph +
 
 ```
 
-Le nom des axes est assez important dans les graphiques d'analyse des correspondances. 
-On aura tendance à les réutiliser dans tous les graphiques. Pour plus d'ergonomie, 
-il est possible de stocker les intitulés des axes dans un objet qu'on rajoutera
-systématiquement au graphique. La fonction `nommer_axes()` aide à générer 
-ces intitulés.
+Le nom des axes est assez important dans les graphiques d'analyse des correspondances. On aura tendance à les réutiliser dans tous les graphiques. Pour plus d'ergonomie, il est possible de stocker les intitulés des axes dans un objet qu'on rajoutera systématiquement au graphique. La fonction `nommer_axes()` aide à générer ces intitulés.
 
 ```{r}
 #| fig-height: 8
@@ -358,23 +291,17 @@ axes <- nommer_axes(res_acm,
 graph + axes
 ```
 
-On peut également changer le thème esthétique du graphique. J'ai mis mes préférences dans
-la fonction `theme_acm()` mais on peut en utiliser d'autres : voir sur le [site 
-du package ggplot2](https://ggplot2-book.org/themes.html#sec-themes).
- 
+On peut également changer le thème esthétique du graphique. J'ai mis mes préférences dans la fonction `theme_acm()` mais on peut en utiliser d'autres : voir sur le [site du package ggplot2](https://ggplot2-book.org/themes.html#sec-themes).
+
 ```{r}
 #| fig-height: 8
 #| fig-width: 7
 graph + theme_acm()
 ```
 
-### Ajouter d'autres variables 
+### Ajouter d'autres variables
 
-On peut également rajouter d'autres "variables au graphique". Pour cela, il faut
-revenir à l'expression de base. Dans l'exemple suivant je modifie la taille
-des points en fonction des effectifs en ajoutant `aes(size = n)` dans la fonction
-qui trace les points. `n` est le nom de la colonne du tableau de `modalités` qui 
-contient les effectifs : 
+On peut également rajouter d'autres "variables au graphique". Pour cela, il faut revenir à l'expression de base. Dans l'exemple suivant je modifie la taille des points en fonction des effectifs en ajoutant `aes(size = n)` dans la fonction qui trace les points. `n` est le nom de la colonne du tableau de `modalités` qui contient les effectifs :
 
 ```{r}
 #| fig-height: 7
@@ -390,8 +317,7 @@ modalités |>
 
 ### Représenter un troisième axe
 
-On peut de manière similaire ajouter à la représentation une échelle de couleur
-en fonction des coordonnées sur l'axe 3. 
+On peut de manière similaire ajouter à la représentation une échelle de couleur en fonction des coordonnées sur l'axe 3.
 
 ```{r}
 #| fig-height: 7
@@ -405,25 +331,15 @@ modalités |>
   axes
 ```
 
-L'échelle de couleur n'est pas très adapté aux coordonnées d'une ACM, on doit donc la 
-changer pour une échelle divergente de couleur. Ce que l'on peut faire avec
-`scale_color_gradient2()`. 
+L'échelle de couleur n'est pas très adapté aux coordonnées d'une ACM, on doit donc la changer pour une échelle divergente de couleur. Ce que l'on peut faire avec `scale_color_gradient2()`.
 
-Ici, je vais stocker dans un objet la liste des spécifications de cette échelle dans un objet
-que je vais appeler `couleurs`. 
+Ici, je vais stocker dans un objet la liste des spécifications de cette échelle dans un objet que je vais appeler `couleurs`.
 
-L'argument
-`oob = scales::squish` permet de faire en sorte que les points qui ne sont pas
-dans les limites de l'échelle (à moins de -0,5 ou plus de 0,5) soient considérés
-pour la couleur comme comme étant égal à -0,5 et 0,5. Cela évite qu'ils finissent
-gris. Pour plus de détails sur les couleurs dans `ggplot2`, voir [la section 
-dédiée](https://ggplot2-book.org/scales-colour.html) du manuel.
+L'argument `oob = scales::squish` permet de faire en sorte que les points qui ne sont pas dans les limites de l'échelle (à moins de -0,5 ou plus de 0,5) soient considérés pour la couleur comme comme étant égal à -0,5 et 0,5. Cela évite qu'ils finissent gris. Pour plus de détails sur les couleurs dans `ggplot2`, voir [la section dédiée](https://ggplot2-book.org/scales-colour.html) du manuel.
 
-La fonction `labs()` permet de rajouter un description de l'axe en couleur, 
-qu'on pourra changer pour ajouter le taux de variance par exemple. 
+La fonction `labs()` permet de rajouter un description de l'axe en couleur, qu'on pourra changer pour ajouter le taux de variance par exemple.
 
-Les spécifications de la fonction `theme()` servent à bien placer la légendes des
-couleurs sur le graphique (en bas du graphique, avec le titre centré, etc. )
+Les spécifications de la fonction `theme()` servent à bien placer la légendes des couleurs sur le graphique (en bas du graphique, avec le titre centré, etc. )
 
 ```{r}
 couleurs <- list(
@@ -447,7 +363,7 @@ couleurs <- list(
 )
 ```
 
-On peut maintenant réessayer avec la couleur : 
+On peut maintenant réessayer avec la couleur :
 
 ```{r}
 #| fig-height: 7
@@ -464,18 +380,9 @@ modalités |>
 
 ## Graphique des individus
 
-Pour réaliser les graphiques des individus, la même logique s'applique : on 
-initialise le graphique avec `ggacm()`, puis on ajoute, couche après couche, 
-ce dont on a besoin. A cela près qu'on travaille non plus sur le tableau des 
-`modalites`, mais celui des `individus`.
+Pour réaliser les graphiques des individus, la même logique s'applique : on initialise le graphique avec `ggacm()`, puis on ajoute, couche après couche, ce dont on a besoin. A cela près qu'on travaille non plus sur le tableau des `modalites`, mais celui des `individus`.
 
-On peut donc répéter le code plus haut. Au vu du nombre d'individus, il n'est 
-pas utile d'afficher leurs identifiants. Toutefois, s'ils étaient moins nombreux
-on pourrait ajouter la même couche qu'on a utilisé pour le texte des modalités 
-en changeant ne nom de la colonne pour le texte qu'on souhaite afficher. Par
-exemple si l'on voulait afficher l'identifiant des individus, on rajouterait : 
-`geom_text_repel(aes(label = id))`. 
-
+On peut donc répéter le code plus haut. Au vu du nombre d'individus, il n'est pas utile d'afficher leurs identifiants. Toutefois, s'ils étaient moins nombreux on pourrait ajouter la même couche qu'on a utilisé pour le texte des modalités en changeant ne nom de la colonne pour le texte qu'on souhaite afficher. Par exemple si l'on voulait afficher l'identifiant des individus, on rajouterait : `geom_text_repel(aes(label = id))`.
 
 ```{r}
 #| fig-height: 7
@@ -488,15 +395,10 @@ individus |>
   axes +
   couleurs
 ```
-Ici, on remarque qu'on a pas exactement les 2000 points promis par les individus
-les points sont concentrés... à certains points. L'ACM ayant été réalisée sur un petit nombre de variable, les individus qui ont répondu de manière identique au questionnaire sont 
-placés au même endroit.
 
-Dans ces cas là, pour  se rendre un peu mieux compte du nombre, on peut introduire
-un peu de bruit artificiel dans les points. On remplace
-`geom_point()` par `geom_jitter()` en précisant par exemple ici qu'on souhaite
-une variation de 0.1 unité dans les deux directions. Les points seront alors 
-placés aléatoirement dans un carré de 0.1 sur 0.1 autour de leurs coordonnées.
+Ici, on remarque qu'on a pas exactement les 2000 points promis par les individus les points sont concentrés... à certains points. L'ACM ayant été réalisée sur un petit nombre de variable, les individus qui ont répondu de manière identique au questionnaire sont placés au même endroit.
+
+Dans ces cas là, pour se rendre un peu mieux compte du nombre, on peut introduire un peu de bruit artificiel dans les points. On remplace `geom_point()` par `geom_jitter()` en précisant par exemple ici qu'on souhaite une variation de 0.1 unité dans les deux directions. Les points seront alors placés aléatoirement dans un carré de 0.1 sur 0.1 autour de leurs coordonnées.
 
 ```{r}
 #| fig-height: 7
@@ -513,9 +415,7 @@ individus |>
 
 ### Colorer le nuage d'individus
 
-On a déjà vu comment colorer le nuage selon les coordonnées sur l'axe 3. Rien
-ne nous empêche cependant d'utiliser la couleur pour autre chose. Comme par 
-exemple pour observer la répartition d'une variable dans le nuage des individus. 
+On a déjà vu comment colorer le nuage selon les coordonnées sur l'axe 3. Rien ne nous empêche cependant d'utiliser la couleur pour autre chose. Comme par exemple pour observer la répartition d'une variable dans le nuage des individus.
 
 ```{r}
 #| fig-height: 7
@@ -529,13 +429,9 @@ individus |>
   axes 
 ```
 
-Ce type de représentation peut-être automatisé et répéter sur un grand nombre
-de modalités avec la fonction `facet_wrap()` de `ggplot2`. La fonction est un peu
-compliquée. Il faut procéder en plusieurs étapes. 
+Ce type de représentation peut-être automatisé et répéter sur un grand nombre de modalités avec la fonction `facet_wrap()` de `ggplot2`. La fonction est un peu compliquée. Il faut procéder en plusieurs étapes.
 
-D'abord, il faut sélectionner les modalités que l'on souhaite afficher. Ici, je vais prendre les 5 modalités qui contribuent le plus à l'axe 1. On pourrait
-utiliser d'autres critères cela dit (liste personnalisée, toutes les modalités
-qui ont une contribution supérieur à un seuil, etc.)
+D'abord, il faut sélectionner les modalités que l'on souhaite afficher. Ici, je vais prendre les 5 modalités qui contribuent le plus à l'axe 1. On pourrait utiliser d'autres critères cela dit (liste personnalisée, toutes les modalités qui ont une contribution supérieur à un seuil, etc.)
 
 ```{r}
 modalites_a_representer <- modalités |> # tableau des modalités
@@ -546,8 +442,7 @@ modalites_a_representer <- modalités |> # tableau des modalités
 modalites_a_representer
 ```
 
-Une fois cette liste prise on va créer un jeu de données qui recensera, pour 
-chaque graphique, la liste des individus à mettre en valeur. 
+Une fois cette liste prise on va créer un jeu de données qui recensera, pour chaque graphique, la liste des individus à mettre en valeur.
 
 ```{r}
 individus_concernés <- individus |>
@@ -565,24 +460,15 @@ individus_concernés |>
   select(modalite, dim1_coord, dim2_coord) 
 ```
 
-Ce tableau recense pour chaque modalité, toutes les coordonnées des
-individus concernés. 
+Ce tableau recense pour chaque modalité, toutes les coordonnées des individus concernés.
 
-On peut ensuite construire le graphique couche par couche à partir de notre
-nouveau tableau. On l'initialise comme d'habitude avec `ggacm()`. Puis, on 
-indique à ggplot qu'on souhaitera produire un graphique différent pour chaque
-modalités avec `facet_wrap(~ modalite)`. L'argument `labeller` est ici pour faire sauter une ligne dans les labels au cas où le texte d'une modalité serait trop grand. 
+On peut ensuite construire le graphique couche par couche à partir de notre nouveau tableau. On l'initialise comme d'habitude avec `ggacm()`. Puis, on indique à ggplot qu'on souhaitera produire un graphique différent pour chaque modalités avec `facet_wrap(~ modalite)`. L'argument `labeller` est ici pour faire sauter une ligne dans les labels au cas où le texte d'une modalité serait trop grand.
 
-On peut ensuite commencer à construire le graphique qui sera répété. 
-On commence par une première couche de points (`geom_point()`) qui reproduit le
-nuage d'individus en gris pour se repérer. Cette couche fait
-appel au nuage de **tous** les individus, on précise donc qu'on veut utiliser ce tableau (et pas celui des `individus_concernés`comme ce sera le cas dans le reste du graphique) avec `data = individus`.
+On peut ensuite commencer à construire le graphique qui sera répété. On commence par une première couche de points (`geom_point()`) qui reproduit le nuage d'individus en gris pour se repérer. Cette couche fait appel au nuage de **tous** les individus, on précise donc qu'on veut utiliser ce tableau (et pas celui des `individus_concernés`comme ce sera le cas dans le reste du graphique) avec `data = individus`.
 
-On rajoute dessus une deuxième couche de carrés rouges, qui s'imprimera au dessus
-de la couche précédente uniquement pour les individus concernés. 
+On rajoute dessus une deuxième couche de carrés rouges, qui s'imprimera au dessus de la couche précédente uniquement pour les individus concernés.
 
-Quand on lance la fonction ggplot va refaire ce travail, pour chaque modalité sur un 
-graphique différent, avant de les "coller" ensemble.
+Quand on lance la fonction ggplot va refaire ce travail, pour chaque modalité sur un graphique différent, avant de les "coller" ensemble.
 
 ```{r}
 #| fig-height: 7
@@ -609,28 +495,24 @@ individus_concernés |>
 
 ```
 
-Pour plus de détails sur `facet_wrap()`, voir la section dédiée du [manuel](https://ggplot2-book.org/facet.html#sec-facet-wrap.
+Pour plus de détails sur `facet_wrap()`, voir la section dédiée du \[manuel\](https://ggplot2-book.org/facet.html#sec-facet-wrap.
 
 ## Classification
 
-On peut gérer avec un processus similaire les classifications. On commence par
-réaliser la classification et la stocker dans un objet dédiée : `res_cah`. 
+On peut gérer avec un processus similaire les classifications. On commence par réaliser la classification et la stocker dans un objet dédiée : `res_cah`.
 
 ```{r}
 res_cah <- res_acm |> 
   FactoMineR::HCPC(nb.clust = 3, graph = FALSE)
 ```
 
-Pour obtenir le dendrogramme : 
+Pour obtenir le dendrogramme :
 
 ```{r}
 res_cah |> plot(choice = "tree")
 ```
 
-De manière similaire à avant, on commence par extraire les résultats de la CAH de `res_cah`. 
-La fonction `extraire_classes()` renvoie notre tableau de données initiale auquel 
-a été rajouté une colonne `classe` contenant la classe attributé par l'algorithme
-à cet individus. 
+De manière similaire à avant, on commence par extraire les résultats de la CAH de `res_cah`. La fonction `extraire_classes()` renvoie notre tableau de données initiale auquel a été rajouté une colonne `classe` contenant la classe attributé par l'algorithme à cet individus.
 
 ```{r}
 individus_classés <- extraire_classes(res_cah)
@@ -638,12 +520,9 @@ individus_classés <- extraire_classes(res_cah)
 individus_classés
 ```
 
-Pour faire le graphique des individus selon la classe, on peut tout simplement
-reprendre le code du nuage des individus en précisant qu'il faudra donner une 
-couleur selon la variable qui code la classe.  
+Pour faire le graphique des individus selon la classe, on peut tout simplement reprendre le code du nuage des individus en précisant qu'il faudra donner une couleur selon la variable qui code la classe.
 
-La palette par défaut de ggplot n'est pas très lisible, contrairement à la 
-palette Dark2 de Color Brewer.
+La palette par défaut de ggplot n'est pas très lisible, contrairement à la palette Dark2 de Color Brewer.
 
 ```{r}
 #| fig-height: 7
@@ -657,12 +536,7 @@ individus_classés |>
   theme_acm()
 ```
 
-
-On pourra revenir à ce graphique une fois qu'on aura caractérisé les classes
-pour leur donner un nom par exemple. Dans ce cas là, on recode la colonne 
-`classe` du tableau `individus_classés` en utilisant la fonction `fct_recode()`
-de `forcats`. La classe 1 est recodée en `[Nom de classe]`, idem pour la 2 et la
-3...
+On pourra revenir à ce graphique une fois qu'on aura caractérisé les classes pour leur donner un nom par exemple. Dans ce cas là, on recode la colonne `classe` du tableau `individus_classés` en utilisant la fonction `fct_recode()` de `forcats`. La classe 1 est recodée en `[Nom de classe]`, idem pour la 2 et la 3...
 
 ```{r}
 individus_classés<- individus_classés |> 
@@ -679,7 +553,7 @@ individus_classés
 
 ```
 
-On peut ensuite refaire ensuite le graphique en affichant le nom des classes : 
+On peut ensuite refaire ensuite le graphique en affichant le nom des classes :
 
 ```{r}
 individus_classés |> 
@@ -693,22 +567,17 @@ individus_classés |>
 
 ### Tableau de description
 
-Les tableaux de description de positions des membres des classes sur les 
-différents axes peuvent être accessible comme ceci : 
+Les tableaux de description de positions des membres des classes sur les différents axes peuvent être accessible comme ceci :
 
 ```{r}
 res_cah$desc.axes$quanti |>
   map(\(x) x |> as.data.frame() |> round(digits = 2))
 ```
 
-On peut ensuite, pour chaque classe, décrire finement la composition de celle-ci
-ainsi que sa place dans la population globale : 
+On peut ensuite, pour chaque classe, décrire finement la composition de celle-ci ainsi que sa place dans la population globale :
 
 ```{r}
 caracteriser_classe(res_cah, 1)
 caracteriser_classe(res_cah, 2)
 caracteriser_classe(res_cah, 3)
 ```
-
-
-
