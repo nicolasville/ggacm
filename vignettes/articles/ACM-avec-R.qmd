@@ -396,9 +396,9 @@ individus |>
   couleurs
 ```
 
-Ici, on remarque qu'on a pas exactement les 2000 points promis par les individus les points sont concentrés... à certains points. L'ACM ayant été réalisée sur un petit nombre de variable, les individus qui ont répondu de manière identique au questionnaire sont placés au même endroit.
+L'ACM est réalisée sur 2000 individus, or, ici, on remarque qu'on a pas exactement 2000 points sur le graphique. En fait les individus sont concentrés... à certains points. L'ACM ayant été réalisée sur un petit nombre de variable, les individus qui ont répondu de manière identique au questionnaire sont placés au même endroit.
 
-Dans ces cas là, pour se rendre un peu mieux compte du nombre, on peut introduire un peu de bruit artificiel dans les points. On remplace `geom_point()` par `geom_jitter()` en précisant par exemple ici qu'on souhaite une variation de 0.1 unité dans les deux directions. Les points seront alors placés aléatoirement dans un carré de 0.1 sur 0.1 autour de leurs coordonnées.
+Dans ces cas là, pour se rendre un peu mieux compte du nombre, on peut introduire un peu de bruit artificiel dans les points. On remplace `geom_point()` par `geom_jitter()` en précisant par exemple ici qu'on souhaite une variation de 0.1 unité dans les deux directions. Les points seront alors placés aléatoirement dans un carré de 0.1 sur 0.1 autour de leurs vraies coordonnées.
 
 ```{r}
 #| fig-height: 7
@@ -431,7 +431,7 @@ individus |>
 
 Ce type de représentation peut-être automatisé et répéter sur un grand nombre de modalités avec la fonction `facet_wrap()` de `ggplot2`. La fonction est un peu compliquée. Il faut procéder en plusieurs étapes.
 
-D'abord, il faut sélectionner les modalités que l'on souhaite afficher. Ici, je vais prendre les 5 modalités qui contribuent le plus à l'axe 1. On pourrait utiliser d'autres critères cela dit (liste personnalisée, toutes les modalités qui ont une contribution supérieur à un seuil, etc.)
+D'abord, il faut sélectionner les modalités que l'on souhaite afficher. Ici, je vais prendre les 5 modalités qui contribuent le plus à l'axe 1. On pourrait utiliser d'autres critères (liste personnalisée, toutes les modalités qui ont une contribution supérieur à un seuil, etc.)
 
 ```{r}
 modalites_a_representer <- modalités |> # tableau des modalités
@@ -442,7 +442,7 @@ modalites_a_representer <- modalités |> # tableau des modalités
 modalites_a_representer
 ```
 
-Une fois cette liste prise on va créer un jeu de données qui recensera, pour chaque graphique, la liste des individus à mettre en valeur.
+Une fois cette liste prise on va créer un jeu de données qui recensera, pour chaque modalité, la liste des individus concernés qui seront à mettre en valeur sur le graphique.
 
 ```{r}
 individus_concernés <- individus |>
@@ -457,14 +457,14 @@ individus_concernés <- individus |>
   )
 
 individus_concernés |> 
-  select(modalite, dim1_coord, dim2_coord) 
+  select(modalite, id, dim1_coord, dim2_coord) 
 ```
 
 Ce tableau recense pour chaque modalité, toutes les coordonnées des individus concernés.
 
 On peut ensuite construire le graphique couche par couche à partir de notre nouveau tableau. On l'initialise comme d'habitude avec `ggacm()`. Puis, on indique à ggplot qu'on souhaitera produire un graphique différent pour chaque modalités avec `facet_wrap(~ modalite)`. L'argument `labeller` est ici pour faire sauter une ligne dans les labels au cas où le texte d'une modalité serait trop grand.
 
-On peut ensuite commencer à construire le graphique qui sera répété. On commence par une première couche de points (`geom_point()`) qui reproduit le nuage d'individus en gris pour se repérer. Cette couche fait appel au nuage de **tous** les individus, on précise donc qu'on veut utiliser ce tableau (et pas celui des `individus_concernés`comme ce sera le cas dans le reste du graphique) avec `data = individus`.
+On peut ensuite commencer à construire le graphique qui sera répété. On commence par une première couche de points (`geom_point()`) qui reproduit le nuage d'individus en gris pour se repérer. Cette couche représente le nuage de **tous** les individus, qui est contenu dans l'objet `individus`. On précise donc à la fonction qu'il faut utiliser ce tableau (et pas celui des `individus_concernés`comme ce sera le cas dans le reste du graphique) avec `data = individus`.
 
 On rajoute dessus une deuxième couche de carrés rouges, qui s'imprimera au dessus de la couche précédente uniquement pour les individus concernés.
 
@@ -488,14 +488,14 @@ individus_concernés |>
     geom_point(
       color = "red",
       shape = "square", 
-      size = 2 # pour qu'ils recouvrent complètmeent les points gris. 
+      size = 2
     ) +
   theme_acm() +
   axes
 
 ```
 
-Pour plus de détails sur `facet_wrap()`, voir la section dédiée du \[manuel\](https://ggplot2-book.org/facet.html#sec-facet-wrap.
+Pour plus de détails sur `facet_wrap()`, voir la section dédiée du [manuel](https://ggplot2-book.org/facet.html#sec-facet-wrap).
 
 ## Classification
 
